@@ -9,10 +9,12 @@
 | Промпт | Що робить | Перевірено на |
 |---|---|---|
 | [`review-pr.md`](./review-pr.md) | Рев'ю дифу перед мержем (приклад-планка) | `app/src/quote.ts` |
-| _<ваш промпт>_ | | |
-
-> Заповніть таблицю своїми промптами (Task A). Мінімум — 6 штук, що покривають
-> тести, рев'ю, документацію, рефакторинг, дебаг і одну задачу вашої агенції.
+| [`add-tests.md`](./add-tests.md) | Розширює тестове покриття модуля: крайові випадки й інваріанти, а не лише happy path | `app/src/quote.ts` — знайшов і допоміг зафіксувати ваду в `splitInstallments` |
+| [`review-diff.md`](./review-diff.md) | Само-рев'ю дифу перед PR: дефекти й прогалини в тестах, не стиль. **У двох діалектах** (markdown + XML) | `app/src/quote.test.ts`/`quote.ts` diff — знайшов 3 MINOR-знахідки |
+| [`debug-defect.md`](./debug-defect.md) | Перетворює мовчазну неправильну поведінку на явний fail-fast (throw) з тестами на це | `app/src/quote.ts` — `parts <= 0`, `discountPercent` поза 0..100 |
+| [`refactor.md`](./refactor.md) | Покращує структуру коду без зміни поведінки; тести — недоторканний safety net | `app/src/quote.ts` — спростив побудову масиву в `splitInstallments` |
+| [`document.md`](./document.md) | Оновлює документацію (JSDoc/file header) так, щоб кожне твердження було перевірене конкретним тестом | `app/src/quote.ts` |
+| [`describe-docusign-integration.md`](./describe-docusign-integration.md) | Технічний бриф для розробника: інтеграція з DocuSign (надсилання на підпис + трекінг статусу), з прикладами API-запитів | `docs/docusign-integration-brief.md` |
 
 ## Правила цієї бібліотеки
 
