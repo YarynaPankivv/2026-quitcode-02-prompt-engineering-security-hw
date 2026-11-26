@@ -1,0 +1,142 @@
+﻿diff --git a/app/src/quote.test.ts b/app/src/quote.test.ts
+index 62853cd..ac620ca 100644
+--- a/app/src/quote.test.ts
++++ b/app/src/quote.test.ts
+@@ -25,3 +25,137 @@ describe("formatMoney", () => {
+     expect(formatMoney(123450)).toBe("$1,234.50");
+   });
+ });
++
++// --- Розширене покриття ---------------------------------------------------
++// Тести з `it.fails` описують ПРАВИЛЬНУ поведінку, якої код зараз не має
++// (див. дефекти в quote.ts). Поки дефект є, `it.fails` зелений; щойно код
++// виправлять — тест почервоніє з підказкою зняти `.fails`.
++
++const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
++
++describe("estimateTotalCents: межі й округлення", () => {
++  it("нуль годин дає нуль", () => {
++    expect(estimateTotalCents({ hours: 0, rateCents: 5000 })).toBe(0);
++  });
++
++  it("нульова ставка дає нуль", () => {
++    expect(estimateTotalCents({ hours: 10, rateCents: 0 })).toBe(0);
++  });
++
++  it("знижка 0% не змінює суму", () => {
++    expect(estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent: 0 })).toBe(50000);
++  });
++
++  it("знижка 100% дає нуль", () => {
++    expect(estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent: 100 })).toBe(0);
++  });
++
++  it("дробові години: результат — ціле число центів", () => {
++    const total = estimateTotalCents({ hours: 0.5, rateCents: 333 });
++    expect(Number.isInteger(total)).toBe(true);
++    expect(total).toBe(167); // 166.5 -> 167
++  });
++
++  it("дробова знижка округлюється до цента", () => {
++    // 1000 * 12.5% = 125 -> 875
++    expect(estimateTotalCents({ hours: 1, rateCents: 1000, discountPercent: 12.5 })).toBe(875);
++  });
++
++  it("результат завжди ціле число центів", () => {
++    const total = estimateTotalCents({ hours: 7, rateCents: 3333, discountPercent: 33 });
++    expect(Number.isInteger(total)).toBe(true);
++  });
++});
++
++describe("splitInstallments: межі", () => {
++  it("один платіж — вся сума", () => {
++    expect(splitInstallments(12345, 1)).toEqual([12345]);
++  });
++
++  it("нульова сума дає нульові платежі", () => {
++    expect(splitInstallments(0, 4)).toEqual([0, 0, 0, 0]);
++  });
++
++  it("довжина масиву дорівнює parts", () => {
++    expect(splitInstallments(100, 7)).toHaveLength(7);
++  });
++
++  // ДЕФЕКТ: Math.round(total / parts) * parts !== total, копійки губляться.
++  it.fails("сума платежів дорівнює загальній сумі (100 / 3)", () => {
++    expect(sum(splitInstallments(100, 3))).toBe(100);
++  });
++
++  it.fails("сума платежів дорівнює загальній сумі (10000 / 7)", () => {
++    expect(sum(splitInstallments(10000, 7))).toBe(10000);
++  });
++
++  // Округлення вгору теж ламає суму (перебір): 2/3 -> 1+1+1 = 3.
++  it.fails("сума платежів не перевищує загальну (2 / 3)", () => {
++    expect(sum(splitInstallments(2, 3))).toBe(2);
++  });
++
++  it("платежі відрізняються не більше ніж на 1 цент", () => {
++    const parts = splitInstallments(100, 3);
++    expect(Math.max(...parts) - Math.min(...parts)).toBeLessThanOrEqual(1);
++  });
++
++  // ДЕФЕКТ: немає валідації parts. Зараз: 0 -> [], від'ємне/дробове/NaN -> RangeError.
++  it.fails("parts = 0 — зрозуміла помилка валідації, а не порожній масив", () => {
++    expect(() => splitInstallments(100, 0)).toThrow(/parts/i);
++  });
++
++  it.fails("від'ємне parts — помилка валідації, а не RangeError масиву", () => {
++    expect(() => splitInstallments(100, -1)).toThrow(/parts/i);
++  });
++
++  it.fails("дробове parts — помилка валідації", () => {
++    expect(() => splitInstallments(100, 2.5)).toThrow(/parts/i);
++  });
++});
++
++describe("formatMoney: межі", () => {
++  it("нуль", () => {
++    expect(formatMoney(0)).toBe("$0.00");
++  });
++
++  it("менше долара: ведучий нуль у копійках", () => {
++    expect(formatMoney(5)).toBe("$0.05");
++    expect(formatMoney(99)).toBe("$0.99");
++  });
++
++  it("рівно долар", () => {
++    expect(formatMoney(100)).toBe("$1.00");
++  });
++
++  it("розділювачі тисяч", () => {
++    expect(formatMoney(99999999)).toBe("$999,999.99");
++    expect(formatMoney(100000000)).toBe("$1,000,000.00");
++  });
++
++  it("від'ємні суми: знак перед $", () => {
++    expect(formatMoney(-5)).toBe("-$0.05");
++    expect(formatMoney(-123450)).toBe("-$1,234.50");
++  });
++
++  it("-0 форматується без знака", () => {
++    expect(formatMoney(-0)).toBe("$0.00");
++  });
++
++  // ДЕФЕКТ: нецілі центи не обробляються: formatMoney(12.5) === "$0.12.5".
++  it.fails("нецілі центи округлюються до цента", () => {
++    expect(formatMoney(12.5)).toMatch(/^\$\d+\.\d{2}$/);
++  });
++
++  it.fails("NaN не перетворюється на «$NaN.NaN»", () => {
++    expect(formatMoney(NaN)).not.toContain("NaN");
++  });
++});
++
++describe("інтеграція: кошторис -> платежі -> формат", () => {
++  it("знижка, розбиття на 3 платежі й формат", () => {
++    const total = estimateTotalCents({ hours: 20, rateCents: 7500, discountPercent: 20 }); // 120000
++    expect(total).toBe(120000);
++    const parts = splitInstallments(total, 3);
++    expect(parts.map(formatMoney)).toEqual(["$400.00", "$400.00", "$400.00"]);
++  });
++});

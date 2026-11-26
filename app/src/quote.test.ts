@@ -37,6 +37,10 @@ describe("estimateTotalCents", () => {
   it("кидає помилку при discountPercent > 100", () => {
     expect(() => estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent: 150 })).toThrow(RangeError);
   });
+
+  it("кидає помилку при discountPercent === NaN (раніше повертав NaN замість помилки)", () => {
+    expect(() => estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent: NaN })).toThrow(RangeError);
+  });
 });
 
 describe("splitInstallments", () => {
@@ -88,6 +92,17 @@ describe("splitInstallments", () => {
 
   it("кидає помилку при parts < 0", () => {
     expect(() => splitInstallments(100, -3)).toThrow(RangeError);
+  });
+
+  // Регресія: до виправлення перевірка була лише `parts <= 0`, тож
+  // splitInstallments(100, 2.5) повертала [40, 40] (сума 80 замість 100 — зникало 20 центів),
+  // а splitInstallments(100, NaN) повертала [] (Array.from із довжиною NaN → 0).
+  it("кидає помилку при дробовому parts (2.5), а не губить гроші", () => {
+    expect(() => splitInstallments(100, 2.5)).toThrow(RangeError);
+  });
+
+  it("кидає помилку при parts === NaN", () => {
+    expect(() => splitInstallments(100, NaN)).toThrow(RangeError);
   });
 });
 

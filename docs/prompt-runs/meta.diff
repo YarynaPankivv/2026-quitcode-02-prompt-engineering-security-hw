@@ -1,0 +1,138 @@
+﻿diff --git a/app/src/quote.test.ts b/app/src/quote.test.ts
+index 62853cd..4b0e564 100644
+--- a/app/src/quote.test.ts
++++ b/app/src/quote.test.ts
+@@ -12,16 +12,114 @@ describe("estimateTotalCents", () => {
+   it("застосовує знижку", () => {
+     expect(estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent: 10 })).toBe(45000);
+   });
++
++  it("повертає 0 для нульових годин", () => {
++    expect(estimateTotalCents({ hours: 0, rateCents: 5000 })).toBe(0);
++  });
++
++  it("не змінює суму при знижці 0%", () => {
++    expect(estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent: 0 })).toBe(50000);
++  });
++
++  it("повертає 0 при знижці 100%", () => {
++    expect(estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent: 100 })).toBe(0);
++  });
++
++  it("округлює дробову знижку на .5 вгору (Math.round)", () => {
++    // gross = 1, знижка 50% = 0.5, залишок 0.5 -> округлюється до 1
++    expect(estimateTotalCents({ hours: 1, rateCents: 1, discountPercent: 50 })).toBe(1);
++  });
++
++  it("округлює дробову знижку до найближчого цента", () => {
++    // gross = 1000, знижка 33.3% = 333, залишок 667
++    expect(estimateTotalCents({ hours: 10, rateCents: 100, discountPercent: 33.3 })).toBe(667);
++  });
++
++  it("рахує дробові години", () => {
++    expect(estimateTotalCents({ hours: 2.5, rateCents: 5000 })).toBe(12500);
++  });
++
++  it("округлює результат дробових годин на .5 вгору", () => {
++    // 0.5 * 5001 = 2500.5 -> 2501
++    expect(estimateTotalCents({ hours: 0.5, rateCents: 5001 })).toBe(2501);
++  });
++
++  it("трактує відсутню знижку як 0%", () => {
++    expect(estimateTotalCents({ hours: 3, rateCents: 1000, discountPercent: undefined })).toBe(3000);
++  });
+ });
+ 
+ describe("splitInstallments", () => {
+   it("ділить суму, що ділиться націло", () => {
+     expect(splitInstallments(90000, 3)).toEqual([30000, 30000, 30000]);
+   });
++
++  it("повертає один платіж на всю суму при parts = 1", () => {
++    expect(splitInstallments(12345, 1)).toEqual([12345]);
++  });
++
++  it("сума платежів дорівнює totalCents, коли сума не ділиться націло (100 / 3)", () => {
++    const payments = splitInstallments(100, 3);
++    expect(payments.reduce((a, b) => a + b, 0)).toBe(100);
++  });
++
++  it("сума платежів дорівнює totalCents, коли округлення йде вгору (200 / 3)", () => {
++    const payments = splitInstallments(200, 3);
++    expect(payments.reduce((a, b) => a + b, 0)).toBe(200);
++  });
++
++  it("повертає масив довжиною parts, коли сума не ділиться націло", () => {
++    expect(splitInstallments(100, 3)).toHaveLength(3);
++  });
++
++  it("найбільший і найменший платіж відрізняються на 1 цент (100 / 3)", () => {
++    const payments = splitInstallments(100, 3);
++    expect(Math.max(...payments) - Math.min(...payments)).toBe(1);
++  });
++
++  it("повертає нулі, коли totalCents = 0", () => {
++    expect(splitInstallments(0, 3)).toEqual([0, 0, 0]);
++  });
++
++  it("повертає порожній масив при parts = 0 (поточна поведінка)", () => {
++    expect(splitInstallments(100, 0)).toEqual([]);
++  });
++
++  it("кидає RangeError при від'ємному parts (поточна поведінка)", () => {
++    expect(() => splitInstallments(100, -1)).toThrow(RangeError);
++  });
+ });
+ 
+ describe("formatMoney", () => {
+   it("форматує центи", () => {
+     expect(formatMoney(123450)).toBe("$1,234.50");
+   });
++
++  it("форматує нуль", () => {
++    expect(formatMoney(0)).toBe("$0.00");
++  });
++
++  it("форматує суму менше за долар з ведучим нулем", () => {
++    expect(formatMoney(5)).toBe("$0.05");
++  });
++
++  it("форматує рівно один долар", () => {
++    expect(formatMoney(100)).toBe("$1.00");
++  });
++
++  it("ставить мінус перед знаком долара для від'ємної суми", () => {
++    expect(formatMoney(-5)).toBe("-$0.05");
++  });
++
++  it("форматує від'ємну суму з тисячними роздільниками", () => {
++    expect(formatMoney(-123450)).toBe("-$1,234.50");
++  });
++
++  it("ставить роздільники тисяч для мільйонів", () => {
++    expect(formatMoney(123456789)).toBe("$1,234,567.89");
++  });
++
++  it("не ставить роздільник для суми нижче тисячі доларів", () => {
++    expect(formatMoney(99999)).toBe("$999.99");
++  });
+ });
+diff --git a/app/src/quote.ts b/app/src/quote.ts
+index bc890b2..b112d9b 100644
+--- a/app/src/quote.ts
++++ b/app/src/quote.ts
+@@ -29,8 +29,12 @@ export function estimateTotalCents(input: QuoteInput): number {
+  * Повертає масив довжиною `parts`.
+  */
+ export function splitInstallments(totalCents: number, parts: number): number[] {
+-  const each = Math.round(totalCents / parts);
+-  return new Array(parts).fill(each);
++  const base = Math.floor(totalCents / parts);
++  const remainder = totalCents - base * parts;
++  const payments: number[] = new Array(parts).fill(base);
++  // залишок центів розподіляємо по 1 центу на перші платежі
++  for (let i = 0; i < remainder; i++) payments[i] += 1;
++  return payments;
+ }
+ 
+ /** Форматування центів у рядок на кшталт "$1,234.50". */

@@ -1,0 +1,9 @@
+﻿
+ RUN  v5.0.0 <sandbox>/app
+
+
+ Test Files  1 passed (1)
+      Tests  27 passed (27)
+   Start at  17:17:22
+   Duration  351ms (transform 42%, tests 26%, import 25%, worker 6%)
+

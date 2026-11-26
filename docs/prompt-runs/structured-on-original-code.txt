@@ -1,0 +1,101 @@
+﻿
+ RUN  v5.0.0 <sandbox>/app
+
+ ❯ src/quote.test.ts (19 tests | 4 failed) 46ms
+   ❯ splitInstallments (7)
+     × сума платежів точно дорівнює total, коли націло не ділиться 9ms
+     × сума збігається для набору total/parts (інваріант) 2ms
+     × сума менша за кількість платежів: частина платежів 0 3ms
+     × від'ємна сума (повернення) теж сумується точно 1ms
+System.Management.Automation.RemoteException
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+System.Management.Automation.RemoteException
+ FAIL  src/quote.test.ts > splitInstallments > сума платежів точно дорівнює total, коли націло не ділиться
+
+AssertionError: expected 99 to be 100 // Object.is equality
+ Test Files  1 failed (1)
+      Tests  4 failed | 15 passed (19)
+   Start at  17:17:19
+   Duration  415ms (transform 41%, tests 32%, import 22%, worker 5%)
+
+System.Management.Automation.RemoteException
+- Expected
++ Received
+System.Management.Automation.RemoteException
+- 100
++ 99
+System.Management.Automation.RemoteException
+ ❯ src/quote.test.ts:54:46
+     52|     const parts = splitInstallments(100, 3);
+     53|     expect(parts).toHaveLength(3);
+     54|     expect(parts.reduce((a, b) => a + b, 0)).toBe(100);
+       |                                              ^
+     55|     expect(parts).toEqual([34, 33, 33]);
+     56|   });
+System.Management.Automation.RemoteException
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+System.Management.Automation.RemoteException
+ FAIL  src/quote.test.ts > splitInstallments > сума збігається для набору total/parts (інваріант)
+AssertionError: expected 2 to be 1 // Object.is equality
+System.Management.Automation.RemoteException
+- Expected
++ Received
+System.Management.Automation.RemoteException
+- 1
++ 2
+System.Management.Automation.RemoteException
+ ❯ src/quote.test.ts:63:51
+     61|         const result = splitInstallments(total, n);
+     62|         expect(result).toHaveLength(n);
+     63|         expect(result.reduce((a, b) => a + b, 0)).toBe(total);
+       |                                                   ^
+     64|         expect(result.every(Number.isInteger)).toBe(true);
+     65|         // платежі відрізняються максимум на 1 цент
+System.Management.Automation.RemoteException
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+System.Management.Automation.RemoteException
+ FAIL  src/quote.test.ts > splitInstallments > сума менша за кількість платежів: частина платежів 0
+AssertionError: expected [ +0, +0, +0, +0, +0 ] to deeply equal [ 1, 1, +0, +0, +0 ]
+System.Management.Automation.RemoteException
+- Expected
++ Received
+System.Management.Automation.RemoteException
+  [
+-   1,
+-   1,
++   0,
++   0,
+    0,
+    0,
+    0,
+  ]
+System.Management.Automation.RemoteException
+ ❯ src/quote.test.ts:81:20
+     79|   it("сума менша за кількість платежів: частина платежів 0", () => {
+     80|     const result = splitInstallments(2, 5);
+     81|     expect(result).toEqual([1, 1, 0, 0, 0]);
+       |                    ^
+     82|     expect(result.reduce((a, b) => a + b, 0)).toBe(2);
+     83|   });
+System.Management.Automation.RemoteException
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+System.Management.Automation.RemoteException
+ FAIL  src/quote.test.ts > splitInstallments > від'ємна сума (повернення) теж сумується точно
+AssertionError: expected -99 to be -100 // Object.is equality
+System.Management.Automation.RemoteException
+- Expected
++ Received
+System.Management.Automation.RemoteException
+- -100
++ -99
+System.Management.Automation.RemoteException
+ ❯ src/quote.test.ts:88:47
+     86|     const result = splitInstallments(-100, 3);
+     87|     expect(result).toHaveLength(3);
+     88|     expect(result.reduce((a, b) => a + b, 0)).toBe(-100);
+       |                                               ^
+     89|     expect(result.every(Number.isInteger)).toBe(true);
+     90|     expect(Math.max(...result) - Math.min(...result)).toBeLessThanOrEq…
+System.Management.Automation.RemoteException
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+System.Management.Automation.RemoteException

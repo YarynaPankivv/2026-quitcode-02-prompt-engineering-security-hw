@@ -16,6 +16,9 @@
 | [`document.md`](./document.md) | Оновлює документацію (JSDoc/file header) так, щоб кожне твердження було перевірене конкретним тестом | `app/src/quote.ts` |
 | [`describe-docusign-integration.md`](./describe-docusign-integration.md) | Технічний бриф для розробника: інтеграція з DocuSign (надсилання на підпис + трекінг статусу), з прикладами API-запитів | `docs/docusign-integration-brief.md` |
 
+Порівняння слабкого промпту, meta-prompting і `add-tests` на оригінальному коді з
+вадою — з диффами й виводом тестів: [`docs/prompt-runs.md`](../docs/prompt-runs.md).
+
 ## Правила цієї бібліотеки
 
 1. Один промпт — одна задача. Якщо в описі є «і ще», це два промпти.

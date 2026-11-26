@@ -19,11 +19,12 @@ export interface QuoteInput {
 
 /**
  * Ціна проєкту в центах з урахуванням знижки.
- * Кидає RangeError, якщо `discountPercent` поза межами 0..100.
+ * Кидає RangeError, якщо `discountPercent` поза межами 0..100 або NaN.
  */
 export function estimateTotalCents(input: QuoteInput): number {
   const { hours, rateCents, discountPercent = 0 } = input;
-  if (discountPercent < 0 || discountPercent > 100) {
+  // Записано як заперечення «в межах», щоб NaN теж відхилявся (будь-яке порівняння з NaN хибне).
+  if (!(discountPercent >= 0 && discountPercent <= 100)) {
     throw new RangeError(`discountPercent must be within 0..100, got ${discountPercent}`);
   }
   const gross = hours * rateCents;
@@ -35,10 +36,11 @@ export function estimateTotalCents(input: QuoteInput): number {
  * Розбити суму на `parts` рівних платежів (у центах).
  * Повертає масив довжиною `parts`; якщо сума не ділиться націло, залишок
  * (у центах) розподіляється по перших частинах масиву.
- * Кидає RangeError, якщо `parts` не є додатним числом.
+ * Кидає RangeError, якщо `parts` не є додатним цілим числом (0, від'ємне,
+ * дробове на кшталт 2.5 або NaN).
  */
 export function splitInstallments(totalCents: number, parts: number): number[] {
-  if (parts <= 0) {
+  if (!Number.isInteger(parts) || parts <= 0) {
     throw new RangeError(`parts must be a positive integer, got ${parts}`);
   }
   const each = Math.floor(totalCents / parts);
